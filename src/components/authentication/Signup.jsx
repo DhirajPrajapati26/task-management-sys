@@ -1,76 +1,126 @@
-import { useState, useContext } from "react";
-import { AuthContext } from "../../context/AuthContext";
-import { Link, useNavigate, Navigate } from "react-router-dom";
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import api from '../../api/api';
 
 const Signup = () => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const { signup, user, errInfo } = useContext(AuthContext);
   const navigate = useNavigate();
+
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    password: '',
+  });
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleChange = (e) => {
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    if (error) setError('');
+    if (success) setSuccess('');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    await signup(email, password);
-    // navigate("/login");
+    setLoading(true);
+    setError('');
+
+    try {
+      await api.post('/auth/signup', { ...formData, role: 'user' });
+      setSuccess('Account created! Redirecting to login...');
+      setTimeout(() => navigate('/login'), 1200);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to create account.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  if (user) {
-    return <Navigate to="/" />;
-  }
-
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-200 px-4">
-      <div className="w-full max-w-md bg-white rounded-lg shadow-lg p-6 sm:p-8">
-        <h2 className="text-center font-bold text-3xl sm:text-4xl mb-6">
-          Create an account
-        </h2>
+    <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
+        <div className="text-center mb-6">
+          <h1 className="text-2xl font-bold text-gray-800">Create Account</h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Register to start tracking your tasks
+          </p>
+        </div>
 
-        <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="">Email</label>
+        {error && (
+          <div className="mb-4 p-3 text-sm text-red-700 bg-red-100 rounded-lg">
+            {error}
+          </div>
+        )}
+        {success && (
+          <div className="mb-4 p-3 text-sm text-green-700 bg-green-100 rounded-lg">
+            {success}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Full Name
+            </label>
             <input
-              placeholder="Email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              type="text"
+              name="name"
+              autoComplete="name"
+              value={formData.name}
+              onChange={handleChange}
+              placeholder="Aarav Patel"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
               required
-              className="h-11 rounded-md pl-3 border focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="">Password</label>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Email Address
+            </label>
+            <input
+              type="email"
+              name="email"
+              autoComplete="email"
+              value={formData.email}
+              onChange={handleChange}
+              placeholder="you@example.com"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Password
+            </label>
             <input
               type="password"
-              value={password}
-              placeholder="Password"
-              onChange={(e) => setPassword(e.target.value)}
+              name="password"
+              autoComplete="new-password"
+              value={formData.password}
+              onChange={handleChange}
+              placeholder="••••••••"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
               required
-              className="h-11 rounded-md pl-3 border focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
-          {errInfo && (
-            <p className="text-sm text-red-600 font-medium">{errInfo}</p>
-          )}
-
           <button
-            className="h-11 rounded-md w-full text-white bg-blue-600 hover:bg-blue-700 transition"
             type="submit"
+            disabled={loading}
+            className="w-full py-2.5 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 transition"
           >
-            Sign up
+            {loading ? 'Creating account...' : 'Sign Up'}
           </button>
         </form>
 
-        <div className="flex justify-center mt-5 text-sm sm:text-base">
-          <p className="font-medium">Already have an account?</p>
-          <Link
-            to="/login"
-            className="font-semibold text-blue-700 pl-1 hover:underline"
-          >
-            Login
+        <p className="text-center text-sm text-gray-600 mt-5">
+          Already have an account?{' '}
+          <Link to="/login" className="text-blue-600 font-medium hover:underline">
+            Sign in
           </Link>
-        </div>
+        </p>
       </div>
     </div>
   );

@@ -1,81 +1,107 @@
-import { AuthContext } from "../../context/AuthContext";
-import { useState } from "react";
-import { Link, useNavigate, Navigate } from "react-router-dom";
-import { useContext } from "react";
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import api from '../../api/api'
 
-const Login = () => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const { login, user, errInfo } = useContext(AuthContext);
+const Login = ({onLogin}) => {
   const navigate = useNavigate();
+
+  const [formData, setFormData] = useState({ email: '', password: '' });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleChange = (e) => {
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    if (error) setError('');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
+    setError('');
+
     try {
-      await login(email, password);
-      navigate("/")
-    } catch (error) {
-      console.log(error.message);
+      const res = await api.post('/auth/login', formData);
+      const loggedInUser = res.data.user || res.data;
+
+      if (loggedInUser.role !== 'user') {
+        await api.post('/auth/logout');
+        setError('Admins cannot access the user dashboard.');
+        return;
+      }
+
+      onLogin(loggedInUser);
+      navigate('/dashboard');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Invalid email or password.');
+    } finally {
+      setLoading(false);
     }
   };
 
-  if (user) {
-    return <Navigate to="/" />;
-  }
-
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-200 px-4">
-      <div className="w-full max-w-md bg-white rounded-lg shadow-lg p-6 sm:p-8">
-        <h2 className="text-center font-bold text-3xl sm:text-4xl mb-6">
-          Login
-        </h2>
+    <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
+        <div className="text-center mb-6">
+          <h1 className="text-2xl font-bold text-gray-800">User Login</h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Sign in to view and manage your assigned tasks
+          </p>
+        </div>
 
-        <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="">Email</label>
+        {error && (
+          <div className="mb-4 p-3 text-sm text-red-700 bg-red-100 rounded-lg">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Email Address
+            </label>
             <input
-              placeholder="Email"
               type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              name="email"
+              autoComplete="email"
+              value={formData.email}
+              onChange={handleChange}
+              placeholder="you@example.com"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
               required
-              className="h-11 rounded-md pl-3 border focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="">Password</label>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Password
+            </label>
             <input
               type="password"
-              value={password}
-              placeholder="Password"
-              onChange={(e) => setPassword(e.target.value)}
+              name="password"
+              autoComplete="current-password"
+              value={formData.password}
+              onChange={handleChange}
+              placeholder="••••••••"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
               required
-              className="h-11 rounded-md pl-3 border focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
-          {errInfo && (
-            <p className="text-sm text-red-600 font-medium">{errInfo}</p>
-          )}
-
           <button
-            className="h-11 rounded-md w-full text-white bg-blue-600 hover:bg-blue-700 transition"
             type="submit"
+            disabled={loading}
+            className="w-full py-2.5 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 transition"
           >
-            Login
+            {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
 
-        <div className="flex justify-center mt-5 text-sm sm:text-base">
-          <p className="font-medium">Don't have an account?</p>
-          <Link
-            to="/signup"
-            className="font-semibold text-blue-700 pl-1 hover:underline"
-          >
+        <p className="text-center text-sm text-gray-600 mt-5">
+          Don't have an account?{' '}
+          <Link to="/signup" className="text-blue-600 font-medium hover:underline">
             Sign up
           </Link>
-        </div>
+        </p>
       </div>
     </div>
   );
